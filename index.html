@@ -1221,7 +1221,7 @@
       <div class="hero-copy">
         <span class="eyebrow">KNOWLEDGE PERIODIC TABLE</span>
         <h1>技术知识周期表</h1>
-        <p class="hero-desc">按学科元素构建后端与计算机核心图谱。点击点亮的元素（如 <strong>MySQL</strong>、<strong>网络协议</strong>、<strong>即时通讯</strong>、<strong>LLM 工程</strong>）即可进入对应知识目录；浅色元素为后续规划方向，可点击预览路线。</p>
+        <p class="hero-desc">按学科元素构建后端与计算机核心图谱。点击点亮的元素（如 <strong>MySQL</strong>、<strong>并发编程</strong>、<strong>网络协议</strong>、<strong>即时通讯</strong>、<strong>LLM 工程</strong>）即可进入对应知识目录；浅色元素为后续规划方向，可点击预览路线。</p>
       </div>
       <div class="hero-search">
         <div class="search">
@@ -1261,7 +1261,7 @@
           <div class="ptable-legend-bay" aria-label="学科分组图例">
             <div class="bay-top">
               <span class="bay-title">学科族分类 · 点击高亮</span>
-              <span class="bay-stats" id="bay-stats">已点亮 4 / 36</span>
+              <span class="bay-stats" id="bay-stats">已点亮 5 / 36</span>
             </div>
             <div class="family-legend" id="family-legend">
               <button type="button" class="fam-key" data-family="core"><i class="fam-dot" style="background:var(--fam-core)"></i>计算机基础</button>
@@ -1294,10 +1294,10 @@
           <div class="dir-title-wrap">
             <div class="dir-kicker">
               <span id="dir-kicker-text">KNOWLEDGE DIRECTORY</span>
-              <span class="dir-status-pill" id="dir-status-pill">已收录 18 篇</span>
+              <span class="dir-status-pill" id="dir-status-pill">已收录 19 篇</span>
             </div>
             <h2 id="dir-title">全部已收录知识点</h2>
-            <p class="dir-desc" id="dir-desc">涵盖 MySQL、网络协议、即时通讯与 LLM 工程的交互式可视化学习页面；点击上方周期表元素可专注浏览单个学科目录。</p>
+            <p class="dir-desc" id="dir-desc">涵盖 MySQL、并发编程、网络协议、即时通讯与 LLM 工程的交互式可视化学习页面；点击上方周期表元素可专注浏览单个学科目录。</p>
           </div>
         </div>
 
@@ -1315,7 +1315,7 @@
         <button type="button" class="action-btn" id="btn-back-all">← 返回已收录知识目录</button>
       </div>
 
-      <!-- All 18 Learning Page Cards (static HTML for crawlability & automatic element counts) -->
+      <!-- All 19 Learning Page Cards (static HTML for crawlability & automatic element counts) -->
       <div class="resource-grid" id="resource-grid" aria-label="知识点学习卡片列表">
         <a class="card" href="MySQL/normalization/index.html" data-topic="mysql" data-subtopic="query" data-search="mysql 三大范式 1nf 2nf 3nf 数据库 规范化 反范式 建模">
           <span class="card-copy">
@@ -1703,6 +1703,28 @@
             <span class="arrow" aria-hidden="true">↗</span>
           </span>
         </a>
+
+        <a class="card" href="Concurrency/thread-pool/index.html" data-topic="conc" data-subtopic="thread-pool" data-search="java 并发 并发编程 线程池 threadpoolexecutor 七大核心参数 corepoolsize maximumpoolsize keepalivetime unit workqueue arrayblockingqueue threadfactory handler 拒绝策略 abortpolicy callerrunspolicy discardpolicy discardoldestpolicy 阻塞队列 扩容 线程回收 面试">
+          <span class="card-copy">
+            <span class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 40 40" fill="none">
+                <rect x="7" y="8" width="10" height="8" rx="2" stroke="currentColor" stroke-width="1.7"></rect>
+                <rect x="7" y="24" width="10" height="8" rx="2" stroke="currentColor" stroke-width="1.7"></rect>
+                <rect x="23" y="15" width="10" height="10" rx="2" stroke="#85f3df" stroke-width="1.7"></rect>
+                <path d="M17 12h3.5a2.5 2.5 0 0 1 2.5 2.5V18M17 28h3.5a2.5 2.5 0 0 0 2.5-2.5V22" stroke="#85f3df" stroke-width="1.7" stroke-linecap="round"></path>
+              </svg>
+            </span>
+            <span>
+              <span class="category"><span class="category-dot" aria-hidden="true"></span>CONCURRENCY · JAVA</span>
+              <span class="title">Java 线程池七大核心参数</span>
+              <span class="description">动态观察核心线程、阻塞队列、扩容线程、四种拒绝策略与空闲线程回收全流程。</span>
+            </span>
+          </span>
+          <span class="card-foot">
+            <span class="card-subtag">线程池</span>
+            <span class="arrow" aria-hidden="true">↗</span>
+          </span>
+        </a>
       </div>
 
       <p class="empty-state" id="empty-state" role="status" hidden>没有找到匹配的学习资料，试试更换关键词或点击周期表切换其他学科。</p>
@@ -1749,7 +1771,7 @@
         { id: "sec",    num: "08", sym: "Sec", name: "安全加密", r: 2, c: 10, fam: "core",  desc: "应用安全防护、密码学基础与认证授权。", roadmap: ["对称/非对称加密与签名", "JWT / OAuth2 / OIDC", "XSS / CSRF / SSRF 防护", "零信任与接口防重放"] },
 
         // Row 3 (Cols 1-10)
-        { id: "conc",   num: "09", sym: "Co",  name: "并发编程", r: 3, c: 1,  fam: "lang",  desc: "多线程协作、内存模型与高并发锁机制。", roadmap: ["JMM 与 volatile 屏障", "synchronized 锁升级", "AQS 与 ReentrantLock", "线程池参数与拒绝策略"] },
+        { id: "conc",   num: "09", sym: "Co",  name: "并发编程", r: 3, c: 1,  fam: "lang",  desc: "多线程协作、线程池七大核心参数与拒绝策略、内存模型与高并发锁机制。", roadmap: ["JMM 与 volatile 屏障", "synchronized 锁升级", "AQS 与 ReentrantLock"] },
         { id: "spring", num: "10", sym: "Sp",  name: "Spring",   r: 3, c: 2,  fam: "lang",  desc: "Spring 生态核心原理与企业级应用架构。", roadmap: ["Bean 生命周期与三级缓存", "AOP 代理与拦截链", "声明式事务传播与失效", "Spring Boot 自动装配"] },
         { id: "go",     num: "11", sym: "Go",  name: "Go",       r: 3, c: 3,  fam: "lang",  desc: "Go 语言并发运行时与内存回收机制。", roadmap: ["GMP 协程调度模型", "Channel 底层与 Select", "内存逃逸与栈扩容", "三色标记与混合写屏障"] },
         { id: "ds",     num: "12", sym: "Ds",  name: "数据结构", r: 3, c: 4,  fam: "algo",  desc: "底层存储与索引广泛使用的核心数据结构。", roadmap: ["红黑树与 AVL 树", "跳表 SkipList", "布隆过滤器与位图", "并查集与一致性哈希"] },
@@ -2112,7 +2134,7 @@
           dirStatusPill.className = "dir-status-pill";
           dirStatusPill.textContent = `已收录 ${totalPages} 篇`;
           dirTitle.textContent = "全部已收录知识点";
-          dirDesc.textContent = "点击上方周期表中的 MySQL、网络协议、即时通讯、LLM 工程等点亮元素，可单独进入对应学科知识目录。";
+          dirDesc.textContent = "点击上方周期表中的 MySQL、并发编程、网络协议、即时通讯、LLM 工程等点亮元素，可单独进入对应学科知识目录。";
 
           subFilterBar.hidden = true;
           plannedPanel.hidden = true;

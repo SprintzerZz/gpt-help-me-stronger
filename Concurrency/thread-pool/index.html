@@ -1,0 +1,1069 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Java 线程池七大核心参数交互教学：动态观察核心线程、阻塞队列、扩容线程、四种拒绝策略与空闲回收全流程。">
+  <title>Java 线程池七大核心参数 · 交互教学</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f3eee4;
+      --paper-light: #fbf8f1;
+      --paper-deep: #ebe3d5;
+      --ink: #292923;
+      --muted: #777267;
+      --line: #ded5c7;
+      --terracotta: #c76c4e;
+      --terracotta-dark: #a74e37;
+      --terracotta-soft: #f5e2d8;
+      --olive: #65745c;
+      --olive-dark: #4a5842;
+      --olive-soft: #e8ecdf;
+      --ochre: #9d7536;
+      --ochre-soft: #f4ebd6;
+      --crimson: #a83e37;
+      --crimson-soft: #f6e3e0;
+      --shadow: 0 18px 42px #382a1712;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 86% 0%, #fffaf0 0, transparent 34rem),
+        linear-gradient(135deg, #f7f3eb, var(--paper) 60%, var(--paper-deep));
+      color: var(--ink);
+      font: 14px/1.6 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    }
+
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { opacity: .46; cursor: not-allowed; }
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+      outline: 2px solid var(--terracotta);
+      outline-offset: 2px;
+    }
+
+    .wrap {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    header {
+      padding: 24px 0 8px;
+    }
+
+    .head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      padding: 22px 26px;
+      border: 1px solid #dfcfc0;
+      border-radius: 17px;
+      background: linear-gradient(120deg, var(--paper-light), #eee6d9);
+      box-shadow: var(--shadow);
+    }
+
+    .head-main {
+      min-width: 0;
+    }
+
+    .head-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+      margin-bottom: 6px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--terracotta-dark);
+      letter-spacing: .14em;
+    }
+
+    .eyebrow::before {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--terracotta);
+      content: "";
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fffdf8;
+      color: var(--muted);
+      font-size: 12px;
+      text-decoration: none;
+      transition: border-color .16s ease, color .16s ease, background .16s ease;
+    }
+
+    .back-link:hover {
+      border-color: #c9a58f;
+      background: #fffaf2;
+      color: var(--terracotta-dark);
+    }
+
+    h1, h2, h3 {
+      font-family: Georgia, "Noto Serif SC", "Songti SC", serif;
+      color: var(--ink);
+    }
+
+    h1 {
+      font-size: clamp(24px, 3vw, 31px);
+      margin: 2px 0 0;
+      letter-spacing: -.02em;
+      line-height: 1.25;
+    }
+
+    header p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .status {
+      border: 1px solid #d8cbb8;
+      background: #fffdf8;
+      border-radius: 12px;
+      padding: 10px 16px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    .status b {
+      font-size: 22px;
+      color: var(--terracotta-dark);
+    }
+
+    .status span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    main {
+      padding-top: 14px !important;
+      padding-bottom: 44px !important;
+    }
+
+    .shell {
+      display: grid;
+      grid-template-columns: 316px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--paper-light);
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      box-shadow: var(--shadow);
+    }
+
+    .panel h2 {
+      font-size: 17px;
+      margin: 0 0 14px;
+    }
+
+    .settings {
+      padding: 19px;
+      position: sticky;
+      top: 14px;
+      min-width: 0;
+    }
+
+    .field {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 92px;
+      align-items: center;
+      gap: 5px 10px;
+      margin: 0 0 13px;
+    }
+
+    .field label {
+      font-weight: 650;
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    .field code {
+      font-size: 11px;
+      color: var(--terracotta-dark);
+      display: block;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    .field small {
+      grid-column: 1 / -1;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .field input, .field select {
+      height: 35px;
+      width: 100%;
+      min-width: 0;
+      border: 1px solid #d5cab9;
+      border-radius: 8px;
+      padding: 5px 8px;
+      background: #fffdf8;
+      color: var(--ink);
+    }
+
+    .wide { grid-template-columns: 1fr; }
+    .field.wide select, .field.wide input { width: 100%; }
+
+    .btn {
+      border: 1px solid #d5cab9;
+      background: var(--paper-deep);
+      color: var(--ink);
+      border-radius: 9px;
+      padding: 9px 13px;
+      font-weight: 650;
+      white-space: nowrap;
+      transition: background .15s ease, border-color .15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #e4dac9;
+      border-color: #c4b59e;
+    }
+
+    .primary {
+      background: var(--terracotta);
+      color: #fffaf2;
+      border-color: var(--terracotta-dark);
+    }
+
+    .primary:hover:not(:disabled) {
+      background: var(--terracotta-dark);
+      border-color: #8f402b;
+    }
+
+    .full { width: 100%; }
+
+    .hint {
+      font-size: 11px;
+      color: var(--muted);
+      margin: 9px 0 0;
+    }
+
+    .right {
+      min-width: 0;
+      display: grid;
+      gap: 14px;
+    }
+
+    .controls {
+      padding: 14px 17px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .controls .spacer { flex: 1; }
+
+    .speed {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .speed input {
+      width: 82px;
+      accent-color: var(--terracotta);
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric {
+      padding: 12px 14px;
+      min-width: 0;
+      background: var(--paper-light);
+    }
+
+    .metric span {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .metric b {
+      display: block;
+      font-size: 23px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.3;
+      color: var(--olive-dark);
+    }
+
+    .metric small {
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    .board {
+      padding: 18px;
+      overflow: hidden;
+    }
+
+    .board-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .board-top h2 { margin: 0; }
+
+    .tag {
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid #d5dccb;
+      background: var(--olive-soft);
+      color: var(--olive-dark);
+    }
+
+    .event {
+      margin: 13px 0;
+      padding: 12px 14px;
+      background: #f5f0e7;
+      border: 1px solid #e6dbc9;
+      border-left: 4px solid var(--terracotta);
+      border-radius: 8px;
+      min-height: 65px;
+    }
+
+    .event strong {
+      font-size: 14px;
+      display: block;
+      color: var(--terracotta-dark);
+    }
+
+    .event div {
+      font-size: 12px;
+      color: var(--ink);
+      margin-top: 2px;
+    }
+
+    .scene {
+      display: grid;
+      grid-template-columns: minmax(120px, .82fr) 34px minmax(0, 2.5fr);
+      gap: 6px;
+      align-items: stretch;
+    }
+
+    .source {
+      background: #f6f1e8;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 10px;
+    }
+
+    .source h3, .zone h3 {
+      font-size: 13px;
+      margin: 0;
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      font-weight: 750;
+    }
+
+    .source p, .zone p {
+      font-size: 11px;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .inbox {
+      min-height: 55px;
+      padding: 8px;
+      border: 1px dashed #c8baa5;
+      background: #fffdf8;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pending {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      min-height: 27px;
+    }
+
+    .arrow-space {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--terracotta);
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .pool {
+      border: 1px solid #d2c6b4;
+      border-radius: 12px;
+      background: #f5f0e7;
+      padding: 12px;
+      min-width: 0;
+      display: grid;
+      gap: 9px;
+    }
+
+    .pool-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 750;
+      color: var(--ink);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    .zone {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fffdf8;
+      padding: 10px;
+      min-width: 0;
+    }
+
+    .zone-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .zone-title h3 {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--olive);
+      display: inline-block;
+    }
+
+    .queue-zone .dot { background: var(--terracotta); }
+    .extra-zone .dot { background: var(--ochre); }
+
+    .zone-count {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .workers {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
+      gap: 7px;
+    }
+
+    .worker {
+      position: relative;
+      min-height: 78px;
+      border-radius: 8px;
+      border: 1px dashed #cfc4b3;
+      background: #f7f3eb;
+      padding: 7px;
+      overflow: hidden;
+    }
+
+    .worker.created {
+      background: var(--olive-soft);
+      border: 1px solid #b5c3aa;
+    }
+
+    .extra-zone .worker.created {
+      background: var(--ochre-soft);
+      border: 1px solid #d9c08e;
+    }
+
+    .worker-name {
+      font-size: 10px;
+      color: var(--olive-dark);
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .extra-zone .worker-name {
+      color: #7c5922;
+    }
+
+    .worker:not(.created) .worker-name {
+      color: var(--muted);
+    }
+
+    .worker-state {
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 34px;
+    }
+
+    .work-task {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 3px;
+      margin: 5px 0;
+    }
+
+    .remaining {
+      font-size: 10px;
+      color: var(--ink);
+      font-weight: 600;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress {
+      height: 4px;
+      background: #ded5c7;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .progress i {
+      display: block;
+      height: 100%;
+      background: var(--olive);
+      transition: width .3s;
+    }
+
+    .extra-zone .progress i { background: var(--ochre); }
+
+    .queue-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .slots {
+      display: flex;
+      gap: 5px;
+      overflow: auto;
+      min-height: 44px;
+      padding: 3px 0;
+    }
+
+    .slot {
+      flex: 1 0 47px;
+      max-width: 95px;
+      min-height: 43px;
+      border: 1px dashed #cbbba6;
+      border-radius: 8px;
+      background: #f6f1e8;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+    }
+
+    .slot:empty::before {
+      content: "—";
+      color: #b5a998;
+    }
+
+    .slot.filled {
+      border: 1px solid #d7a690;
+      background: var(--terracotta-soft);
+    }
+
+    .task {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 38px;
+      height: 27px;
+      padding: 0 7px;
+      border-radius: 6px;
+      background: var(--terracotta);
+      color: #fffaf2;
+      font-size: 11px;
+      font-weight: 750;
+      box-shadow: 0 2px 5px #382a1722;
+      white-space: nowrap;
+      letter-spacing: .2px;
+    }
+
+    .task.source-task { background: #524f45; }
+    .task.finish { background: var(--olive); }
+    .task.reject { background: var(--crimson); }
+    .task.mini { min-width: 28px; height: 22px; font-size: 10px; padding: 0 4px; }
+
+    .outcomes {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .out {
+      min-height: 78px;
+      background: #f6f1e8;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 10px;
+      min-width: 0;
+    }
+
+    .out h3 {
+      font-size: 12px;
+      margin: 0 0 6px;
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    }
+
+    .out > div {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      min-height: 22px;
+      color: var(--muted);
+      font-size: 11px;
+      align-items: center;
+    }
+
+    .out.complete h3 { color: var(--olive-dark); }
+    .out.reject h3 { color: var(--crimson); }
+    .out.caller h3 { color: #875f21; }
+
+    .empty {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .route {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 13px;
+    }
+
+    .route span {
+      font-size: 11px;
+      padding: 5px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: #f2ece1;
+      color: var(--muted);
+    }
+
+    .route span.on {
+      border-color: var(--terracotta);
+      background: var(--terracotta-soft);
+      color: var(--terracotta-dark);
+      font-weight: 750;
+    }
+
+    .route b {
+      font-weight: 400;
+      color: #a89d8c;
+    }
+
+    .lower {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+      gap: 14px;
+    }
+
+    .log-panel, .code-panel {
+      padding: 16px;
+      min-width: 0;
+    }
+
+    .logs {
+      max-height: 230px;
+      overflow: auto;
+      display: grid;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .log {
+      display: grid;
+      grid-template-columns: 45px minmax(0, 1fr);
+      gap: 8px;
+      border-bottom: 1px solid #ebe3d5;
+      padding: 6px 0;
+      font-size: 12px;
+    }
+
+    .log time {
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .log:last-child { border: 0; }
+
+    .log em {
+      font-style: normal;
+      font-weight: 700;
+      color: var(--terracotta-dark);
+    }
+
+    pre {
+      background: #292923;
+      color: #f3eee4;
+      border: 1px solid #3c3b33;
+      font: 11.5px/1.65 ui-monospace, SFMono-Regular, Consolas, monospace;
+      overflow: auto;
+      padding: 14px;
+      border-radius: 10px;
+      margin: 0;
+      white-space: pre;
+    }
+
+    .footnote {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+
+    .fly {
+      position: fixed;
+      z-index: 100;
+      pointer-events: none;
+      will-change: transform;
+      box-shadow: 0 6px 18px #382a1744;
+    }
+
+    .pulse { animation: pulse .55s ease; }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 3px #c76c4e66; }
+      100% { box-shadow: 0 0 0 0 #c76c4e00; }
+    }
+
+    .scenario {
+      margin-top: 16px;
+      padding-top: 13px;
+      border-top: 1px solid var(--line);
+      display: grid;
+      gap: 8px;
+    }
+
+    .scenario label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--olive-dark);
+    }
+
+    .scenario button {
+      text-align: left;
+      font-size: 12px;
+      white-space: normal;
+    }
+
+    .badge {
+      font-size: 11px;
+      color: var(--olive-dark);
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--olive-soft);
+      border: 1px solid #d0dac5;
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 11px;
+    }
+
+    .legend i {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      margin-right: 5px;
+      vertical-align: -1px;
+    }
+
+    .error {
+      color: var(--crimson);
+      font-size: 12px;
+      min-height: 18px;
+      margin-top: 4px;
+    }
+
+    @media (max-width: 1050px) {
+      .shell { grid-template-columns: 266px minmax(0, 1fr); }
+      .wrap { padding: 0 16px; }
+      .settings { padding: 14px; }
+      .lower { grid-template-columns: minmax(0, 1fr); }
+      .scene { grid-template-columns: 108px 22px minmax(0, 1fr); }
+      .source { padding: 8px; }
+      .controls { padding: 11px; }
+      .metrics { gap: 6px; }
+      .metric { padding: 9px; }
+      .metric b { font-size: 20px; }
+    }
+
+    @media (max-width: 730px) {
+      header { padding-top: 14px; }
+      .head { padding: 16px; align-items: flex-start; flex-wrap: wrap; }
+      .shell { grid-template-columns: minmax(0, 1fr); }
+      .settings { position: static; }
+      .settings form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+      .settings .full, .settings .hint, .settings .error, .settings .wide { grid-column: 1 / -1; }
+      h1 { font-size: 22px; }
+      .status { padding: 7px 12px; }
+      .scene { grid-template-columns: minmax(0, 1fr); }
+      .arrow-space { height: 20px; transform: rotate(90deg); }
+      .source { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+      .source p { grid-column: 1 / -1; }
+      .inbox { min-height: 38px; }
+      .pending { grid-column: 1 / -1; }
+      .outcomes { grid-template-columns: minmax(0, 1fr); }
+      .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .controls .spacer { display: none; }
+      .board { padding: 12px; }
+      .wrap { padding: 0 10px; }
+      .scenario { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .scenario label { grid-column: 1 / -1; }
+    }
+
+    @media (max-width: 540px) {
+      .settings form { grid-template-columns: minmax(0, 1fr); }
+      .scenario { grid-template-columns: minmax(0, 1fr); }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="head">
+      <div class="head-main">
+        <div class="head-meta">
+          <div class="eyebrow">JAVA · CONCURRENCY</div>
+          <a class="back-link" href="../../#topic=conc">← 返回技术知识周期表</a>
+        </div>
+        <h1>线程池七大核心参数</h1>
+        <p>观察任务从提交到执行、排队、扩容、拒绝与回收的全过程。</p>
+      </div>
+      <div class="status"><span>模拟时间</span><br><b id="clock">0</b> <span>秒</span></div>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="shell">
+    <aside class="panel settings">
+      <h2>线程池配置</h2>
+      <form id="settings">
+        <div class="field"><label for="core">核心线程数<code>corePoolSize</code></label><input id="core" type="number" min="0" max="8" value="2" required><small>优先创建；默认空闲也不回收。</small></div>
+        <div class="field"><label for="max">最大线程数<code>maximumPoolSize</code></label><input id="max" type="number" min="1" max="12" value="4" required><small>包含核心线程，不是额外线程。</small></div>
+        <div class="field"><label for="keep">空闲存活时间<code>keepAliveTime</code></label><input id="keep" type="number" min="0" max="600" value="3" required></div>
+        <div class="field"><label for="unit">时间单位<code>unit</code></label><select id="unit"><option value="SECONDS">秒</option><option value="MILLISECONDS">毫秒</option><option value="MINUTES">分钟</option></select><small>超过空闲阈值，超出核心数的线程被回收。</small></div>
+        <div class="field"><label for="capacity">队列容量<code>workQueue</code></label><input id="capacity" type="number" min="1" max="20" value="3" required><small>模拟有界 FIFO：ArrayBlockingQueue。</small></div>
+        <div class="field wide"><label for="factory">线程工厂 · 线程名前缀<code>threadFactory</code></label><input id="factory" maxlength="20" value="pool-worker" required></div>
+        <div class="field wide"><label for="policy">拒绝策略<code>handler</code></label><select id="policy"><option>AbortPolicy</option><option>CallerRunsPolicy</option><option>DiscardPolicy</option><option>DiscardOldestPolicy</option></select></div>
+        <div class="field"><label for="duration">任务执行时长（演示）</label><input id="duration" type="number" min="1" max="60" value="5" required></div>
+        <button type="submit" class="btn primary full" id="apply">应用参数并重置</button>
+        <div id="error" class="error" role="alert"></div>
+        <p class="hint">修改参数后点击应用。模拟时间只在推进时流逝，突发提交可先填满线程池。</p>
+      </form>
+      <div class="scenario">
+        <label>预设教学场景</label>
+        <button class="btn" id="preset1">饱和：2 核心 / 4 最大 / 3 队列</button>
+        <button class="btn" id="preset2">只排队：2 核心 / 2 最大</button>
+        <button class="btn" id="preset3">调用者执行：CallerRunsPolicy</button>
+      </div>
+    </aside>
+    <section class="right">
+      <div class="panel controls">
+        <button id="submit" class="btn primary">＋ 提交 1 个任务</button>
+        <button id="batch" class="btn">突发提交 8 个</button>
+        <button id="step" class="btn">单步 →</button>
+        <button id="play" class="btn">▶ 自动播放</button>
+        <button id="reset" class="btn">重置</button>
+        <div class="spacer"></div>
+        <label class="speed">速度 <input id="speed" type="range" min="1" max="4" value="2"><span id="speedText">1×</span></label>
+      </div>
+      <div class="metrics">
+        <div class="panel metric"><span>已提交</span><b id="mSubmitted">0</b><small>提交请求</small></div>
+        <div class="panel metric"><span>工作线程</span><b id="mWorkers">0/4</b><small>当前 / 上限</small></div>
+        <div class="panel metric"><span>排队任务</span><b id="mQueue">0/3</b><small>当前 / 容量</small></div>
+        <div class="panel metric"><span>已完成</span><b id="mDone">0</b><small>含调用者执行</small></div>
+        <div class="panel metric"><span>拒绝策略触发</span><b id="mRejected">0</b><small>不等于丢弃数</small></div>
+      </div>
+      <div class="panel board">
+        <div class="board-top"><h2>任务流动示意</h2><span class="tag" id="mode">等待提交</span></div>
+        <div class="event" aria-live="polite"><strong id="eventTitle">准备就绪</strong><div id="eventText">点击提交一个任务，或突发提交 8 个任务，观察线程池的选择。</div></div>
+        <div class="scene">
+          <div class="source" id="source">
+            <h3>提交者</h3>
+            <div class="inbox" id="inbox"><span class="empty">入口</span></div>
+            <p id="pendingText">待提交：0</p>
+            <div class="pending" id="pending"></div>
+            <p id="callerStatus">调用线程空闲</p>
+          </div>
+          <div class="arrow-space" aria-hidden="true">→</div>
+          <div class="pool">
+            <div class="pool-head"><span>ThreadPoolExecutor</span><span class="badge" id="poolState">运行中</span></div>
+            <div class="zone core-zone"><div class="zone-title"><h3><i class="dot"></i>核心规模工作线程</h3><span class="zone-count" id="coreCount"></span></div><div class="workers" id="cores"></div></div>
+            <div class="zone queue-zone"><div class="zone-title"><h3><i class="dot"></i>阻塞队列</h3><span class="zone-count" id="queueCount"></span></div><div class="queue-info"><span>队头 · 出队 ↑</span><span>队尾 · 入队 ←</span></div><div class="slots" id="queue"></div><p>先进先出；等待中的任务不占用工作线程。</p></div>
+            <div class="zone extra-zone"><div class="zone-title"><h3><i class="dot"></i>超出核心规模的线程</h3><span class="zone-count" id="extraCount"></span></div><div class="workers" id="extras"></div><p>空闲达到 keepAliveTime 后可回收。</p></div>
+          </div>
+        </div>
+        <div class="outcomes">
+          <div class="out complete"><h3>✓ 完成任务</h3><div id="completed"></div></div>
+          <div class="out reject"><h3>× 拒绝 / 丢弃</h3><div id="rejected"></div></div>
+          <div class="out caller"><h3>↩ 提交者自行执行</h3><div id="caller"></div></div>
+        </div>
+        <div class="route">
+          <span data-route="core">1. 创建核心线程</span><b>→</b>
+          <span data-route="queue">2. 尝试入队</span><b>→</b>
+          <span data-route="extra">3. 尝试扩容</span><b>→</b>
+          <span data-route="reject">4. 拒绝策略</span>
+        </div>
+        <div class="legend">
+          <span><i style="background:#c76c4e"></i>任务</span>
+          <span><i style="background:#65745c"></i>核心规模</span>
+          <span><i style="background:#9d7536"></i>扩容线程</span>
+          <span><i style="background:#a83e37"></i>拒绝/丢弃</span>
+        </div>
+      </div>
+      <div class="lower">
+        <div class="panel log-panel">
+          <div class="board-top"><h2>执行事件日志</h2><span class="tag">最新在上</span></div>
+          <div id="logs" class="logs"></div>
+        </div>
+        <div class="panel code-panel">
+          <h2>对应 Java 代码</h2>
+          <pre id="code"></pre>
+          <div class="footnote">模拟 ThreadPoolExecutor 正常运行时的主要行为，而非真实并发执行器。线程图按当前核心规模和扩容规模展示；真实线程并无永久核心/非核心身份。时间以 1 秒为单位离散推进。</div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let cfg, time, serial, workerSerial, workers, queue, pending, done, rejected, caller, logs, activeRoute, submitted, triggers, playing=false,busy=false, timer=null, generation=0;
+const speeds=[.5,1,1.5,2.5], motion=()=>Math.max(90,480/speeds[+$('speed').value-1]);
+function readCfg(){let c={core:+$('core').value,max:+$('max').value,keep:+$('keep').value,unit:$('unit').value,capacity:+$('capacity').value,factory:$('factory').value.trim(),policy:$('policy').value,duration:+$('duration').value};if(!$('settings').checkValidity()||!c.factory||c.max<c.core)throw Error('请检查参数：最大线程数必须 ≥ 核心线程数，所有数值需在允许范围内。');return c;}
+function pause(){playing=false;clearTimeout(timer);timer=null;$('play').textContent='▶ 自动播放';}
+function reset(useCfg){pause();generation++;busy=false;cfg=useCfg||cfg||readCfg();time=0;serial=0;workerSerial=0;workers=[];queue=[];pending=[];done=[];rejected=[];caller=null;logs=[];submitted=0;triggers=0;activeRoute='';$('inbox').innerHTML='<span class="empty">入口</span>';document.querySelectorAll('.fly').forEach(x=>x.remove());setEvent('准备就绪','点击提交任务，观察核心线程、队列、扩容以及拒绝策略。','');render();}
+function setEvent(title,desc,route){activeRoute=route||'';$('eventTitle').textContent=title;$('eventText').textContent=desc;logs.unshift({time,title,desc});if(logs.length>100)logs.pop();}
+const token=(t,cl='')=>'<span class="task '+cl+'" data-task="'+t.id+'">T'+t.id+'</span>';
+function render(){
+$('clock').textContent=time;$('mSubmitted').textContent=submitted;$('mWorkers').textContent=workers.length+'/'+cfg.max;$('mQueue').textContent=queue.length+'/'+cfg.capacity;$('mDone').textContent=done.length;$('mRejected').textContent=triggers;
+$('mode').textContent=playing?'自动播放':busy?'执行动作中':'手动模式';$('pendingText').textContent='待提交：'+pending.length;$('pending').innerHTML=pending.slice(0,12).map(t=>token(t,'mini source-task')).join('')+(pending.length>12?' <span class="empty">+'+(pending.length-12)+'</span>':'');
+$('callerStatus').textContent=caller?'调用线程正执行 T'+caller.id+'，暂缓提交':'调用线程空闲';
+const workerBox=(w,i,extra)=>'<div class="worker '+(w?'created':'')+'" id="worker-'+(w?w.uid:'slot-'+i)+'"><div class="worker-name" title="'+esc(w?w.name:'未创建')+'">'+(w?esc(w.name):(extra?'扩容位 ':'核心位 ')+(i+1))+'</div>'+(w?(w.task?'<div class="work-task">'+token(w.task)+'<span class="remaining">'+Math.max(0,w.task.end-time)+'s</span></div><div class="progress"><i style="width:'+Math.min(100,Math.max(0,100*(time-w.task.start)/w.task.duration))+'%"></i></div>':'<div class="worker-state">空闲 '+(time-w.idleSince)+'s</div>'):'<div class="worker-state">尚未创建</div>')+'</div>';
+$('cores').innerHTML=Array.from({length:cfg.core},(_,i)=>workerBox(workers[i],i,false)).join('')||'<div class="empty">corePoolSize = 0</div>';
+$('extras').innerHTML=Array.from({length:cfg.max-cfg.core},(_,i)=>workerBox(workers[cfg.core+i],cfg.core+i,true)).join('')||'<div class="empty">无扩容空间</div>';
+$('coreCount').textContent=Math.min(cfg.core,workers.length)+' / '+cfg.core;$('extraCount').textContent=Math.max(0,workers.length-cfg.core)+' / '+(cfg.max-cfg.core);$('queueCount').textContent=queue.length+' / '+cfg.capacity;
+$('queue').innerHTML=Array.from({length:cfg.capacity},(_,i)=>'<div class="slot '+(queue[i]?'filled':'')+'" id="slot-'+i+'">'+(queue[i]?token(queue[i]):'')+'</div>').join('');
+$('completed').innerHTML=done.slice(-10).map(t=>token(t,'mini finish')).join('')||'暂无';$('rejected').innerHTML=rejected.slice(-10).map(t=>'<span title="'+esc(t.reason)+'">'+token(t,'mini reject')+'</span>').join('')||'暂无';$('caller').innerHTML=caller?token(caller)+' <span>'+Math.max(0,caller.end-time)+'s 剩余</span>':'空闲';
+document.querySelectorAll('[data-route]').forEach(el=>el.classList.toggle('on',el.dataset.route===activeRoute));
+$('logs').innerHTML=logs.map(l=>'<div class="log"><time>t='+l.time+'s</time><div><em>'+esc(l.title)+'</em> · '+esc(l.desc)+'</div></div>').join('');
+$('code').textContent='AtomicInteger n = new AtomicInteger();\nThreadPoolExecutor pool =\n  new ThreadPoolExecutor(\n    '+cfg.core+', '+cfg.max+',\n    '+cfg.keep+', TimeUnit.'+cfg.unit+',\n    new ArrayBlockingQueue<>('+cfg.capacity+'),\n    r -> new Thread(r, '+JSON.stringify(cfg.factory+'-')+' + n.incrementAndGet()),\n    new ThreadPoolExecutor.'+cfg.policy+'()\n  );';
+$('submit').disabled=busy||!!caller;$('batch').disabled=busy||!!caller;$('step').disabled=busy;$('apply').disabled=busy;['preset1','preset2','preset3'].forEach(id=>$(id).disabled=busy);
+}
+function task(){return{id:++serial,duration:cfg.duration};}
+function worker(){let w={uid:++workerSerial,name:cfg.factory+'-'+workerSerial,task:null,idleSince:time};workers.push(w);return w;}
+function start(w,t){t.start=time;t.end=time+t.duration;w.task=t;}
+function rect(el){return el?el.getBoundingClientRect():null;}
+function loc(t){return document.querySelector('.pool [data-task="'+t.id+'"], .outcomes [data-task="'+t.id+'"]');}
+function queuePositions(){return new Map(queue.map(t=>[t.id,rect(loc(t))]));}
+async function fly(t,from,to,g,cl=''){
+ if(g!==generation||!from||!to)return;
+ const clone=document.createElement('span');clone.className='task fly '+cl;clone.textContent='T'+t.id;clone.style.left=from.left+'px';clone.style.top=from.top+'px';clone.style.width=from.width+'px';clone.style.height=from.height+'px';document.body.append(clone);
+ const distX=to.left+to.width/2-(from.left+from.width/2),distY=to.top+to.height/2-(from.top+from.height/2);
+ const dur=matchMedia('(prefers-reduced-motion: reduce)').matches?1:motion();
+ try{await clone.animate([{transform:'translate(0,0)',opacity:1},{transform:'translate('+distX+'px,'+distY+'px)',opacity:1}],{duration:dur,easing:'cubic-bezier(.2,.7,.25,1)',fill:'forwards'}).finished}catch(e){}finally{clone.remove()}
+}
+function slideQueue(old){for(const t of queue){let el=loc(t),now=rect(el),prev=old.get(t.id);if(now&&prev&&(Math.abs(prev.left-now.left)>2||Math.abs(prev.top-now.top)>2))el.animate([{transform:'translate('+(prev.left-now.left)+'px,'+(prev.top-now.top)+'px)'},{transform:'translate(0,0)'}],{duration:motion(),easing:'ease-out'});}}
+async function transfer(t,from,g,cl=''){if(g!==generation)return;let el=loc(t);if(!el)return;let target=rect(el);el.style.visibility='hidden';await fly(t,from,target,g,cl);if(g===generation){el.style.visibility='';el.parentElement?.classList.add('pulse');}}
+async function drain(g){while(g===generation&&queue.length){let w=workers.find(w=>!w.task);if(!w)break;let t=queue[0],from=rect(loc(t)),old=queuePositions();queue.shift();start(w,t);setEvent('队头出队：T'+t.id,w.name+' 空闲，取出队头任务；其余任务向前移动。','queue');render();slideQueue(old);await transfer(t,from,g);}}
+async function submit(t,g){
+ if(g!==generation)return;submitted++;$('inbox').innerHTML=token(t,'source-task');let from=rect($('inbox').firstElementChild);$('inbox').firstElementChild.style.visibility='hidden';
+ if(workers.length<cfg.core){let w=worker();start(w,t);setEvent('创建核心线程：T'+t.id,'工作线程数小于 corePoolSize，创建 '+w.name+' 直接执行。','core');render();await transfer(t,from,g);}
+ else if(queue.length<cfg.capacity){queue.push(t);setEvent('入队：T'+t.id,'核心规模已达到，任务进入 FIFO 队列尾部。','queue');render();await transfer(t,from,g);if(g!==generation)return;if(!workers.length){worker();setEvent('启动队列消费者','corePoolSize 为 0 时，入队后仍需至少一个工作线程处理任务。','queue');render();}await drain(g);}
+ else if(workers.length<cfg.max){let w=worker();start(w,t);setEvent('线程池扩容：T'+t.id,'队列已满，创建 '+w.name+' 直接执行新任务。','extra');render();await transfer(t,from,g);}
+ else{triggers++;if(cfg.policy==='CallerRunsPolicy'){t.start=time;t.end=time+t.duration;caller=t;setEvent('CallerRunsPolicy：T'+t.id,'线程池饱和，由提交者同步执行。执行完成前不能继续提交。','reject');render();await transfer(t,from,g);}
+ else if(cfg.policy==='DiscardOldestPolicy'){let oldQueue=queuePositions(),old=queue.shift(),oldFrom=oldQueue.get(old.id);rejected.push({...old,reason:'DiscardOldestPolicy：被移除的队头任务'});setEvent('丢弃队头：T'+old.id,'移除最早排队的任务，再尝试将 T'+t.id+' 提交入队。','reject');render();slideQueue(oldQueue);await transfer(old,oldFrom,g,'reject');if(g!==generation)return;queue.push(t);setEvent('重新入队：T'+t.id,'腾出一个队列位置，新任务加入队尾。','queue');render();await transfer(t,from,g);}
+ else{let reason=cfg.policy==='AbortPolicy'?'抛出 RejectedExecutionException':'静默丢弃当前任务';rejected.push({...t,reason});setEvent(cfg.policy+'：T'+t.id,reason+'；当前任务不会被执行。','reject');render();await transfer(t,from,g,'reject');}}
+ if(g===generation){$('inbox').innerHTML='<span class="empty">入口</span>';render();}
+}
+async function advance(g){time++;setEvent('时间推进','模拟时间 +1 秒，检查任务完成和空闲超时。','');render();
+ const finished=workers.filter(w=>w.task&&w.task.end<=time);
+ for(let w of finished){if(g!==generation)return;let t=w.task,from=rect(loc(t));w.task=null;w.idleSince=time;done.push(t);setEvent('完成：T'+t.id,w.name+' 执行结束，工作线程转为空闲。','');render();await transfer(t,from,g,'finish');}
+ if(g!==generation)return;if(caller&&caller.end<=time){let t=caller,from=rect(loc(t));caller=null;done.push(t);setEvent('提交者完成：T'+t.id,'调用线程恢复，可以继续提交新任务。','');render();await transfer(t,from,g,'finish');}
+ await drain(g);if(g!==generation)return;let threshold=cfg.keep*(cfg.unit==='MINUTES'?60:cfg.unit==='MILLISECONDS'?0.001:1);
+ for(let i=workers.length-1;i>=0&&workers.length>cfg.core&&!queue.length;i--){let w=workers[i];if(!w.task&&time-w.idleSince>=threshold){workers.splice(i,1);setEvent('线程回收：'+w.name,'空闲时长达到存活阈值，且线程总数超过核心线程数。','extra');render();}}
+}
+function idle(){return !pending.length&&!queue.length&&!caller&&!workers.some(w=>w.task)&&workers.length<=cfg.core;}
+async function perform(action){if(busy)return;let g=generation;busy=true;render();try{await action(g)}catch(e){console.error(e);setEvent('模拟出错',e.message,'');}finally{if(g===generation){busy=false;render();if(playing){if(idle()){pause();render()}else schedule()}}}}
+function next(){return perform(async g=>{if(pending.length&&!caller){let t=pending.shift();render();await submit(t,g)}else await advance(g)});}
+function schedule(){clearTimeout(timer);if(playing)timer=setTimeout(next,Math.max(70,350/speeds[+$('speed').value-1]));}
+$('submit').onclick=()=>perform(g=>submit(task(),g));
+$('batch').onclick=()=>{for(let i=0;i<8;i++)pending.push(task());setEvent('突发提交','8 个任务等待依次进入入口；播放过程中提交不推进模拟时间。','');playing=true;$('play').textContent='Ⅱ 暂停';render();schedule()};
+$('step').onclick=()=>{pause();next()};
+$('play').onclick=()=>{if(playing){pause();render();}else{if(idle())return;playing=true;$('play').textContent='Ⅱ 暂停';render();schedule();}};
+$('reset').onclick=()=>reset(cfg);
+$('settings').onsubmit=e=>{e.preventDefault();try{const c=readCfg();$('error').textContent='';reset(c)}catch(e){$('error').textContent=e.message}};
+function preset(c,m,q,p){$('core').value=c;$('max').value=m;$('capacity').value=q;$('policy').value=p;$('keep').value=3;$('unit').value='SECONDS';$('duration').value=5;$('error').textContent='';reset(readCfg());}
+$('preset1').onclick=()=>preset(2,4,3,'AbortPolicy');$('preset2').onclick=()=>preset(2,2,5,'AbortPolicy');$('preset3').onclick=()=>preset(2,4,3,'CallerRunsPolicy');
+$('speed').oninput=()=>{$('speedText').textContent=speeds[+$('speed').value-1]+'×';};
+reset(readCfg());
+</script>
+</body>
+</html>
